@@ -4829,8 +4829,10 @@ function getMenuPdfData() {
   if (!status.hasPdf) return { success: false, status: status, message: 'No catering menu has been uploaded yet.' };
   if (status.expired) return { success: false, status: status, message: 'The catering menu expired on ' + status.expiresAt + '. Upload the current menu to continue.' };
   try {
-    var blob = DriveApp.getFileById(PropertiesService.getScriptProperties().getProperty('MENU_PDF_FILE_ID')).getBlob();
-    return { success: true, status: status, fileName: status.fileName, dataBase64: Utilities.base64Encode(blob.getBytes()) };
+    var file = DriveApp.getFileById(PropertiesService.getScriptProperties().getProperty('MENU_PDF_FILE_ID'));
+    // Shown through Drive's viewer (Chrome blocks raw PDFs inside the app's frame), so it needs link access.
+    if (file.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return { success: true, status: status, fileName: status.fileName, fileId: file.getId() };
   } catch (e) {
     return { success: false, status: status, message: 'The menu file could not be found in Google Drive. Upload it again from Settings.' };
   }

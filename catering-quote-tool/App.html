@@ -2092,9 +2092,14 @@ function renderTaxLookup() {
 }
 
 // ── Catering Menu PDF ──
-// Status comes from the server on load; the PDF bytes are fetched only when the
-// Catering Menu view opens, then cached as a blob URL for the rest of the session.
-var menuPdfStatus = null, menuPdfBlobUrl = '', menuPdfFileName = '';
+// Status comes from the server on load; the Drive file ID is fetched only when the
+// Catering Menu view opens, then reused for the rest of the session.
+var menuPdfStatus = null, menuPdfFileId = '', menuPdfFileName = '';
+// Drive's viewer works inside the app's frame; Chrome blocks its built-in PDF viewer there.
+function menuPdfDriveUrl(kind) {
+  var id = encodeURIComponent(menuPdfFileId);
+  return kind === 'download' ? 'https://drive.google.com/uc?export=download&id=' + id : 'https://drive.google.com/file/d/' + id + '/' + kind;
+}
 
 function fmtMenuDate(iso) {
   if (!iso) return '';
@@ -2119,8 +2124,7 @@ function applyMenuPdfStatus(st) {
 }
 
 function clearMenuPdfCache() {
-  if (menuPdfBlobUrl) { try { URL.revokeObjectURL(menuPdfBlobUrl); } catch (e) {} }
-  menuPdfBlobUrl = ''; menuPdfFileName = '';
+  menuPdfFileId = ''; menuPdfFileName = '';
 }
 
 function renderMenuPdfSettings() {
@@ -2146,9 +2150,9 @@ function renderCateringMenu() {
     actions.style.display = 'inline-flex';
     meta.innerHTML = 'Uploaded ' + escHtml(fmtMenuDate(st.uploadedAt)) + ' · expires ' + escHtml(fmtMenuDate(st.expiresAt))
       + ' · <a href="#" onclick="switchView(\'settings\');return false;">replace in Settings</a>';
-    viewer.innerHTML = '<iframe src="' + escAttr(menuPdfBlobUrl) + '" title="Catering Menu" style="width:100%;height:78vh;border:1px solid var(--gray-100);border-radius:var(--radius);"></iframe>';
+    viewer.innerHTML = '<iframe src="' + escAttr(menuPdfDriveUrl('preview')) + '" title="Catering Menu" style="width:100%;height:78vh;border:1px solid var(--gray-100);border-radius:var(--radius);"></iframe>';
   }
-  if (menuPdfBlobUrl && menuPdfStatus && menuPdfStatus.hasPdf && !menuPdfStatus.expired) { show(); return; }
+  if (menuPdfFileId && menuPdfStatus && menuPdfStatus.hasPdf && !menuPdfStatus.expired) { show(); return; }
   empty('⏳', 'Loading menu…');
   google.script.run.withSuccessHandler(function(res) {
     res = res || {};
@@ -2164,25 +2168,21 @@ function renderCateringMenu() {
       }
       return;
     }
-    var bin = atob(res.dataBase64), bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    clearMenuPdfCache();
-    menuPdfBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    menuPdfFileId = res.fileId;
     menuPdfFileName = res.fileName || 'Catering Menu.pdf';
     show();
   }).withFailureHandler(function(e) { empty('⚠️', 'Error loading menu: ' + escHtml(e.message)); }).getMenuPdfData();
 }
 
 function openMenuPdfNewTab() {
-  if (!menuPdfBlobUrl) return;
-  var w = window.open(menuPdfBlobUrl, '_blank');
+  if (!menuPdfFileId) return;
+  var w = window.open(menuPdfDriveUrl('view'), '_blank');
   if (!w) showToast('Pop-up blocked — use Download instead.', 'error');
 }
 function downloadMenuPdf() {
-  if (!menuPdfBlobUrl) return;
-  var a = document.createElement('a');
-  a.href = menuPdfBlobUrl; a.download = menuPdfFileName || 'Catering Menu.pdf';
-  document.body.appendChild(a); a.click(); a.remove();
+  if (!menuPdfFileId) return;
+  var w = window.open(menuPdfDriveUrl('download'), '_blank');
+  if (!w) showToast('Pop-up blocked — allow pop-ups for this page.', 'error');
 }
 
 function openMenuPdfExpired() {
