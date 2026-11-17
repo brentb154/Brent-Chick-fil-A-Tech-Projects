@@ -92,6 +92,12 @@ On load, if it's been longer than `Price Check Interval (Days)` (default 90) sin
 ### Tax-exempt tracking
 A tax-exempt quote can look the org up in the registry or send the guest an upload link. The guest page is public (`?view=taxform`), no login; their PDF or photo lands in a Drive folder and shows up as a *pending* row on the Tax Forms tab. A human confirms it into the registry under the canonical org name — the app never auto-matches names, on purpose, so a slightly different spelling can't create a silent duplicate. The Guest Upload Link on that tab is that same public page, copyable to hand out directly. The In-Store QR Code card below it is the same page again with `&quote=IN-STORE` added. Print it for the manager stand so walk-in uploads are tagged `IN-STORE` for the monthly POS match. Access is **Anyone** so outside guests can reach it; the team tool is URL-gated (`?view=app`), not login-walled — so don't post the team link publicly.
 
+### The catering menu PDF
+
+Upload the store's catering menu under **Settings → Catering Menu PDF**, and the team can open it from **Catering Menu** in the sidebar, with buttons to open it in a new tab or download it. The file is saved to a `Catering Menu PDF` folder in the Google Drive of whoever deployed the app. The app sends the file to each viewer, so the team doesn't need access to that Drive folder.
+
+The menu **expires one year after it's uploaded**. After that, the app stops showing it, the sidebar button gets a red **!**, and everyone who opens the app sees a pop-up asking them to upload the current menu right there. **Not now** closes the pop-up, but the old menu stays hidden and the pop-up comes back the next time the app opens. Uploading a new menu replaces the old one (the old file goes to Drive's trash) and starts a new year.
+
 ### The automations
 Each is installed separately — **`initializeSheet` creates no triggers at all** — each has its own on/off switch, and each is wrapped so a failure emails an alert instead of dying silently. Every installer deletes its own old trigger before creating a new one, so re-running never doubles up, and each has a matching `remove…Trigger()`.
 

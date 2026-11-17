@@ -4733,6 +4733,110 @@ function backfillTaxForm(payload) {
 }
 
 
+// ── CATERING MENU PDF ────────────────────────────────────────
+// One current menu PDF, uploaded from Settings. It expires one year after upload:
+// once expired the app stops showing it and pops up asking for the current menu, so a
+// stale menu (old prices, discontinued items) can't quietly sit in front of the team.
+// The file lives in the deployer's Drive; the app streams it to the browser, so team
+// members on the web app never need Drive access to the file itself.
+
+const MENU_PDF_FOLDER_NAME = 'Catering Menu PDF';
+const MENU_PDF_MAX_BYTES = 10 * 1024 * 1024;     // 10 MB, same cap as tax forms
+
+function ensureMenuPdfFolder_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('MENU_PDF_FOLDER_ID');
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch(e) { /* folder deleted — recreate */ }
+  }
+  var it = DriveApp.getFoldersByName(MENU_PDF_FOLDER_NAME);
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder(MENU_PDF_FOLDER_NAME);
+  props.setProperty('MENU_PDF_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+// Expiry = same calendar date one year after upload (Feb 29 rolls to Mar 1).
+function menuPdfExpiry_(uploadedIso) {
+  var d = new Date(uploadedIso);
+  if (isNaN(d.getTime())) return null;
+  var exp = new Date(d.getTime());
+  exp.setFullYear(exp.getFullYear() + 1);
+  return exp;
+}
+
+// Status only (no file bytes) — cheap enough to call on every app load.
+function getMenuPdfStatus() {
+  var props = PropertiesService.getScriptProperties();
+  var fileId = props.getProperty('MENU_PDF_FILE_ID') || '';
+  var uploaded = props.getProperty('MENU_PDF_UPLOADED_AT') || '';
+  var out = { hasPdf: false, expired: false, fileName: '', uploadedAt: '', expiresAt: '', daysLeft: null };
+  if (!fileId || !uploaded) return out;
+  var tz = Session.getScriptTimeZone();
+  var exp = menuPdfExpiry_(uploaded);
+  if (!exp) return out;
+  out.hasPdf = true;
+  out.fileName = props.getProperty('MENU_PDF_FILE_NAME') || 'Catering Menu.pdf';
+  out.uploadedAt = Utilities.formatDate(new Date(uploaded), tz, 'yyyy-MM-dd');
+  out.expiresAt = Utilities.formatDate(exp, tz, 'yyyy-MM-dd');
+  var now = new Date();
+  out.expired = now.getTime() >= exp.getTime();
+  out.daysLeft = Math.max(0, Math.ceil((exp.getTime() - now.getTime()) / 86400000));
+  return out;
+}
+
+// Upload / replace. Replaces the previous file (moved to Drive trash, recoverable for
+// 30 days) and restarts the one-year clock.
+function uploadMenuPdf(payload) {
+  payload = payload || {};
+  if (!payload.dataBase64) return { success: false, message: 'Choose a PDF to upload.' };
+  var mime = (payload.mimeType || '').toLowerCase();
+  if (mime && mime.indexOf('pdf') < 0) return { success: false, message: 'The menu must be a PDF file.' };
+  var bytes;
+  try { bytes = Utilities.base64Decode(payload.dataBase64); }
+  catch (e) { return { success: false, message: 'Could not read that file.' }; }
+  if (bytes.length > MENU_PDF_MAX_BYTES) return { success: false, message: 'PDF is larger than 10 MB.' };
+  // Real PDFs start with "%PDF" — reject renamed images/docs before they replace a good menu.
+  if (bytes.length < 4 || String.fromCharCode(bytes[0] & 255, bytes[1] & 255, bytes[2] & 255, bytes[3] & 255) !== '%PDF') {
+    return { success: false, message: 'That file is not a valid PDF.' };
+  }
+
+  var tz = Session.getScriptTimeZone();
+  var original = (payload.fileName || '').toString().replace(/\.pdf$/i, '').trim();
+  var safe = (original || 'Catering Menu').replace(/[\\/:*?"<>|]/g, '-').slice(0, 100);
+  var name = safe + ' (uploaded ' + Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd') + ').pdf';
+
+  var file;
+  try { file = ensureMenuPdfFolder_().createFile(Utilities.newBlob(bytes, 'application/pdf', name)); }
+  catch (e) { return { success: false, message: 'Could not save to Google Drive: ' + e.message }; }
+
+  var props = PropertiesService.getScriptProperties();
+  var oldId = props.getProperty('MENU_PDF_FILE_ID');
+  props.setProperties({
+    MENU_PDF_FILE_ID: file.getId(),
+    MENU_PDF_FILE_NAME: (original || 'Catering Menu') + '.pdf',
+    MENU_PDF_UPLOADED_AT: new Date().toISOString()
+  });
+  if (oldId && oldId !== file.getId()) {
+    try { DriveApp.getFileById(oldId).setTrashed(true); } catch (e) { /* already gone — fine */ }
+  }
+  var status = getMenuPdfStatus();
+  return { success: true, message: 'Menu uploaded. It expires ' + status.expiresAt + '.', status: status };
+}
+
+// File bytes for the viewer. Refuses once expired so a stale menu can't be shown.
+function getMenuPdfData() {
+  var status = getMenuPdfStatus();
+  if (!status.hasPdf) return { success: false, status: status, message: 'No catering menu has been uploaded yet.' };
+  if (status.expired) return { success: false, status: status, message: 'The catering menu expired on ' + status.expiresAt + '. Upload the current menu to continue.' };
+  try {
+    var blob = DriveApp.getFileById(PropertiesService.getScriptProperties().getProperty('MENU_PDF_FILE_ID')).getBlob();
+    return { success: true, status: status, fileName: status.fileName, dataBase64: Utilities.base64Encode(blob.getBytes()) };
+  } catch (e) {
+    return { success: false, status: status, message: 'The menu file could not be found in Google Drive. Upload it again from Settings.' };
+  }
+}
+
+
 // ── DELIVERY RUNSHEET EMAIL ──────────────────────────────────
 
 // Short store code (CH / DBU) for a quote's location, from the store-prefix settings.

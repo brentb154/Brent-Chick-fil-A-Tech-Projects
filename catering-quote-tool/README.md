@@ -9,6 +9,7 @@ Build, email and print catering quotes in a couple of minutes, with consistent p
 - **Quotes in minutes:** a searchable menu picker, pickup or delivery pricing, a one-click PDF, and email straight from the app
 - **One store or two:** run catering from one location or switch between two
 - **PO tracking:** missing-PO reminders before the event
+- **Catering menu PDF:** upload your menu in Settings and anyone can open it from **Catering Menu** in the sidebar. It expires a year after upload, and the app asks for the current menu when it does
 - **Tax-exempt certificates:** guests upload a PDF or photo with no login, from an emailed link or a QR code at the manager stand
 - **Calendar and delivery days:** orders go on Google Calendar, with a delivery runsheet and driver assignment
 - **Follow-ups:** optional reminder emails for quotes that haven't been answered

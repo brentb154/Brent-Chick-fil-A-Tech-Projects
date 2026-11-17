@@ -413,6 +413,7 @@
         <button class="nav-item" data-view="cheatsheet" onclick="switchView('cheatsheet')">Cheat Sheet</button>
         <button class="nav-item" data-view="history" onclick="switchView('history')">History</button>
       </div>
+      <button class="nav-item" data-view="cateringMenu" onclick="switchView('cateringMenu')"><span class="nav-icon">📄</span><span>Catering Menu</span><span id="menuPdfNavBadge" class="tab-badge" style="display:none;">!</span></button>
       <button class="nav-item" data-view="customers" onclick="switchView('customers')"><span class="nav-icon">👥</span><span>Customer Database</span></button>
       <button class="nav-item" data-view="supplies" onclick="switchView('supplies')"><span class="nav-icon">🧮</span><span>Supplies Calculator</span></button>
       <button class="nav-item" data-view="upcoming" onclick="switchView('upcoming')"><span class="nav-icon">📆</span><span>Upcoming Orders</span></button>
@@ -748,6 +749,12 @@
         </div>
         <div class="field-hint" style="margin-left:172px;">Powers the "🚚 Combine Deliveries" button on a calendar day. Straight-line distance only — a hint for planning drives, not a route.</div>
         <div class="settings-field-row" style="align-items:flex-start;"><label>Logo</label><div><input type="file" id="logoUpload" accept="image/png,image/jpeg" onchange="handleLogoUpload(event)" style="margin-bottom:8px;"><div id="logoPreviewContainer"></div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span class="icon red">📄</span> Catering Menu PDF</div>
+        <p class="field-hint" style="margin-bottom:14px;">The menu PDF shown under <b>Catering Menu</b> in the left sidebar. It expires one year after it's uploaded; after that it's hidden and everyone opening the app is asked to upload the current menu.</p>
+        <div id="menuPdfSettingsStatus" style="font-size:14px;margin-bottom:12px;">Loading…</div>
+        <div class="settings-field-row" style="align-items:flex-start;"><label>Upload / Replace</label><div><input type="file" id="menuPdfSettingsFile" accept="application/pdf,.pdf" style="margin-bottom:8px;"><div><button class="btn btn-primary btn-sm" onclick="uploadMenuPdfFrom('menuPdfSettingsFile')">Upload Menu</button></div><span class="field-hint">PDF only, up to 10 MB. Uploading replaces the current menu and restarts the one-year clock.</span></div></div>
       </div>
       <div class="card">
         <div class="card-title"><span class="icon red">🧳</span> TMS Bag Capacities</div>
@@ -1158,6 +1165,20 @@
     </section>
 
     <!-- ═══ VIEW: FAQ (content lives in the FAQ sheet tab) ═══ -->
+    <section id="view-cateringMenu" class="view">
+      <div class="card">
+        <div class="card-title" style="flex-wrap:wrap;gap:8px;"><span class="icon red">📄</span> Catering Menu
+          <span style="flex:1;"></span>
+          <span id="menuPdfActions" style="display:none;gap:8px;">
+            <button class="btn btn-secondary btn-sm" onclick="openMenuPdfNewTab()">↗ Open in new tab</button>
+            <button class="btn btn-secondary btn-sm" onclick="downloadMenuPdf()">⬇ Download</button>
+          </span>
+        </div>
+        <div id="menuPdfMeta" class="field-hint" style="margin-bottom:12px;"></div>
+        <div id="menuPdfViewer"><div class="empty-state"><div class="empty-icon">⏳</div><p>Loading…</p></div></div>
+      </div>
+    </section>
+
     <section id="view-faq" class="view">
       <div class="card">
         <div class="card-title"><span class="icon blue">❓</span> FAQ</div>
@@ -1237,6 +1258,13 @@
 <div class="modal-overlay" id="taxLookupModal"><div class="modal-box"><div class="modal-header"><h2>Tax Exemption Certificate Registry</h2><button class="modal-close" onclick="document.getElementById('taxLookupModal').classList.remove('show')">✕</button></div>
   <div class="search-bar" style="margin-bottom:12px;"><span class="search-icon">🔍</span><input type="text" placeholder="Search organizations…" id="taxLookupSearch" oninput="renderTaxLookup()"></div>
   <div id="taxLookupList" style="max-height:50vh;overflow-y:auto;"></div>
+</div></div>
+
+<!-- Catering menu PDF expired: ask for the current one -->
+<div class="modal-overlay" id="menuPdfExpiredModal"><div class="modal-box" style="max-width:480px;"><div class="modal-header"><h2>📄 Catering Menu Expired</h2><button class="modal-close" onclick="closeMenuPdfExpired()">✕</button></div>
+  <p style="font-size:14px;line-height:1.6;color:var(--gray-700);margin-bottom:14px;">The catering menu PDF expired on <b id="menuPdfExpiredDate"></b>. Menus are re-uploaded once a year so the team never works from old prices. Upload the current menu to keep it available under <b>Catering Menu</b>.</p>
+  <div class="form-group"><label class="form-label">Current menu (PDF)</label><input type="file" id="menuPdfExpiredFile" accept="application/pdf,.pdf"><span class="field-hint">PDF only, up to 10 MB.</span></div>
+  <div class="modal-actions"><button class="btn btn-secondary" onclick="closeMenuPdfExpired()">Not now</button><button class="btn btn-primary" onclick="uploadMenuPdfFrom('menuPdfExpiredFile')">Upload Menu</button></div>
 </div></div>
 
 <!-- Backfill: add an existing form we already have -->
@@ -1334,6 +1362,7 @@ function loadAppData() {
     step('store selector', refreshStoreSelector);
     step('active store', initStore);
     setTimeout(maybeAutoTour, 1400);
+    refreshMenuPdfStatus(true);
   }
   google.script.run.withSuccessHandler(function(s) { appSettings = s || {}; done(); }).withFailureHandler(function(e) { showToast('Settings error: '+e.message,'error'); done(); }).getSettings();
   google.script.run.withSuccessHandler(function(m) { menuByStore[1] = m || []; done(); }).withFailureHandler(function(e) { showToast('Menu error: '+e.message,'error'); menuByStore[1] = []; done(); }).getMenuItems(1);
@@ -1452,7 +1481,7 @@ var VIEW_TITLES = {
   exampleQuote:'Example Quote', newQuote:'New Quote', calendar:'Calendar', cheatsheet:'Cheat Sheet',
   history:'History', customers:'Customer Database', supplies:'Supplies Calculator',
   upcoming:'Upcoming Orders', emailReview:'Email Additions', taxforms:'Tax Forms', storeContacts:'Store Contacts',
-  partnerStores:'Partner Stores', faq:'FAQ', settings:'Settings'
+  partnerStores:'Partner Stores', faq:'FAQ', settings:'Settings', cateringMenu:'Catering Menu'
 };
 
 function toggleNavGroup(name) {
@@ -1494,7 +1523,8 @@ function switchView(v) {
   if (v === 'storeContacts') renderStoreContacts();
   if (v === 'partnerStores') renderPartnerStoresPage();
   if (v === 'faq') renderFaq();
-  if (v === 'settings') { renderDriversSettings(); renderMatchQueue(); setupSettingsUI(); }
+  if (v === 'cateringMenu') renderCateringMenu();
+  if (v === 'settings') { renderDriversSettings(); renderMatchQueue(); setupSettingsUI(); renderMenuPdfSettings(); }
 }
 
 // ── Order Type ──
@@ -2059,6 +2089,133 @@ function renderTaxLookup() {
       + '<div class="field-hint">' + taxStatusLabel(e.status) + (e.dateOnFile ? ' · on file ' + escHtml(e.dateOnFile) : '') + '</div></div>'
       + (e.pdfUrl ? '<a href="' + escAttr(e.pdfUrl) + '" target="_blank" rel="noopener" style="font-size:12px;">PDF ↗</a>' : '') + '</div>';
   }).join('');
+}
+
+// ── Catering Menu PDF ──
+// Status comes from the server on load; the PDF bytes are fetched only when the
+// Catering Menu view opens, then cached as a blob URL for the rest of the session.
+var menuPdfStatus = null, menuPdfBlobUrl = '', menuPdfFileName = '';
+
+function fmtMenuDate(iso) {
+  if (!iso) return '';
+  var p = iso.split('-');
+  return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+}
+
+function refreshMenuPdfStatus(promptIfExpired) {
+  google.script.run.withSuccessHandler(function(st) {
+    applyMenuPdfStatus(st);
+    // Don't stack on top of the first-visit guided tour; the sidebar badge still flags it.
+    var tour = document.getElementById('tourOverlay');
+    if (promptIfExpired && st && st.hasPdf && st.expired && !(tour && tour.classList.contains('active'))) openMenuPdfExpired();
+  }).withFailureHandler(function(e) { console.error('Menu PDF status:', e); }).getMenuPdfStatus();
+}
+
+function applyMenuPdfStatus(st) {
+  menuPdfStatus = st || { hasPdf: false };
+  var badge = document.getElementById('menuPdfNavBadge');
+  if (badge) badge.style.display = (menuPdfStatus.hasPdf && menuPdfStatus.expired) ? '' : 'none';
+  renderMenuPdfSettings();
+}
+
+function clearMenuPdfCache() {
+  if (menuPdfBlobUrl) { try { URL.revokeObjectURL(menuPdfBlobUrl); } catch (e) {} }
+  menuPdfBlobUrl = ''; menuPdfFileName = '';
+}
+
+function renderMenuPdfSettings() {
+  var el = document.getElementById('menuPdfSettingsStatus');
+  if (!el || !menuPdfStatus) return;
+  var st = menuPdfStatus;
+  if (!st.hasPdf) { el.innerHTML = '<span style="color:var(--gray-500);">No menu uploaded yet.</span>'; return; }
+  var line = '<b>' + escHtml(st.fileName) + '</b> — uploaded ' + escHtml(fmtMenuDate(st.uploadedAt)) + '. ';
+  if (st.expired) line += '<span style="color:#B91C1C;font-weight:600;">Expired ' + escHtml(fmtMenuDate(st.expiresAt)) + ' — upload the current menu.</span>';
+  else if (st.daysLeft <= 30) line += '<span style="color:#B45309;font-weight:600;">Expires ' + escHtml(fmtMenuDate(st.expiresAt)) + ' (' + st.daysLeft + ' day' + (st.daysLeft === 1 ? '' : 's') + ' left).</span>';
+  else line += '<span style="color:var(--gray-500);">Expires ' + escHtml(fmtMenuDate(st.expiresAt)) + '.</span>';
+  el.innerHTML = line;
+}
+
+function renderCateringMenu() {
+  var viewer = document.getElementById('menuPdfViewer'), meta = document.getElementById('menuPdfMeta'), actions = document.getElementById('menuPdfActions');
+  function empty(icon, html) {
+    actions.style.display = 'none'; meta.innerHTML = '';
+    viewer.innerHTML = '<div class="empty-state"><div class="empty-icon">' + icon + '</div><p>' + html + '</p></div>';
+  }
+  function show() {
+    var st = menuPdfStatus || {};
+    actions.style.display = 'inline-flex';
+    meta.innerHTML = 'Uploaded ' + escHtml(fmtMenuDate(st.uploadedAt)) + ' · expires ' + escHtml(fmtMenuDate(st.expiresAt))
+      + ' · <a href="#" onclick="switchView(\'settings\');return false;">replace in Settings</a>';
+    viewer.innerHTML = '<iframe src="' + escAttr(menuPdfBlobUrl) + '" title="Catering Menu" style="width:100%;height:78vh;border:1px solid var(--gray-100);border-radius:var(--radius);"></iframe>';
+  }
+  if (menuPdfBlobUrl && menuPdfStatus && menuPdfStatus.hasPdf && !menuPdfStatus.expired) { show(); return; }
+  empty('⏳', 'Loading menu…');
+  google.script.run.withSuccessHandler(function(res) {
+    res = res || {};
+    if (res.status) applyMenuPdfStatus(res.status);
+    if (!res.success) {
+      var st = res.status || {};
+      if (st.hasPdf && st.expired) {
+        empty('⌛', 'The catering menu expired on <b>' + escHtml(fmtMenuDate(st.expiresAt)) + '</b>.<br><button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="openMenuPdfExpired()">Upload current menu</button>');
+      } else if (!st.hasPdf) {
+        empty('📄', 'No catering menu has been uploaded yet.<br><button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="switchView(\'settings\')">Upload one in Settings</button>');
+      } else {
+        empty('⚠️', escHtml(res.message || 'Could not load the menu.'));
+      }
+      return;
+    }
+    var bin = atob(res.dataBase64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    clearMenuPdfCache();
+    menuPdfBlobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    menuPdfFileName = res.fileName || 'Catering Menu.pdf';
+    show();
+  }).withFailureHandler(function(e) { empty('⚠️', 'Error loading menu: ' + escHtml(e.message)); }).getMenuPdfData();
+}
+
+function openMenuPdfNewTab() {
+  if (!menuPdfBlobUrl) return;
+  var w = window.open(menuPdfBlobUrl, '_blank');
+  if (!w) showToast('Pop-up blocked — use Download instead.', 'error');
+}
+function downloadMenuPdf() {
+  if (!menuPdfBlobUrl) return;
+  var a = document.createElement('a');
+  a.href = menuPdfBlobUrl; a.download = menuPdfFileName || 'Catering Menu.pdf';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function openMenuPdfExpired() {
+  if (!menuPdfStatus) return;
+  document.getElementById('menuPdfExpiredDate').textContent = fmtMenuDate(menuPdfStatus.expiresAt);
+  document.getElementById('menuPdfExpiredFile').value = '';
+  document.getElementById('menuPdfExpiredModal').classList.add('show');
+}
+function closeMenuPdfExpired() { document.getElementById('menuPdfExpiredModal').classList.remove('show'); }
+
+function uploadMenuPdfFrom(inputId) {
+  var input = document.getElementById(inputId), f = input && input.files[0];
+  if (!f) { showToast('Choose the menu PDF first.', 'error'); return; }
+  if (!/pdf$/i.test(f.type || '') && !/\.pdf$/i.test(f.name || '')) { showToast('The menu must be a PDF file.', 'error'); return; }
+  if (f.size > 10 * 1024 * 1024) { showToast('PDF is larger than 10 MB.', 'error'); return; }
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    showSpinner();
+    google.script.run.withSuccessHandler(function(res) {
+      hideSpinner();
+      res = res || {};
+      showToast(res.message || (res.success ? 'Menu uploaded.' : 'Upload failed.'), res.success ? 'success' : 'error');
+      if (!res.success) return;
+      input.value = '';
+      closeMenuPdfExpired();
+      clearMenuPdfCache();
+      applyMenuPdfStatus(res.status);
+      var view = document.getElementById('view-cateringMenu');
+      if (view && view.classList.contains('active')) renderCateringMenu();
+    }).withFailureHandler(function(err) { hideSpinner(); showToast('Error: ' + err.message, 'error'); })
+      .uploadMenuPdf({ fileName: f.name, mimeType: f.type || 'application/pdf', dataBase64: e.target.result.split(',')[1] });
+  };
+  reader.readAsDataURL(f);
 }
 
 // Backfill: add a form we already have
@@ -5202,6 +5359,8 @@ function maybeAutoTour() {
   var pc = document.getElementById('priceCheckOverlay');
   if (pc && pc.classList.contains('show')) return;
   if (document.querySelector('.confirm-overlay.show')) return;
+  var mp = document.getElementById('menuPdfExpiredModal');
+  if (mp && mp.classList.contains('show')) return; // expired-menu popup takes priority; tour runs next visit
   startCateringTour();
 }
 
