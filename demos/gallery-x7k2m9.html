@@ -41,7 +41,7 @@
     }
     h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; }
     a { color: inherit; text-decoration: none; }
-    .container { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+    .container { width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 clamp(24px, 4vw, 56px); }
 
     /* Header */
     .site-header {
@@ -69,18 +69,20 @@
     .site-nav a + a { margin-left: 22px; }
 
     /* Built-with strip */
-    .facts { margin-top: 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 960px; }
-    .fact { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
-    .fact__big { font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; line-height: 1.2; color: var(--text); }
-    .fact__big .accent { color: var(--accent); }
-    .fact__small { margin-top: 6px; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+    .facts { margin-top: 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .fact { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px 24px 22px; overflow: hidden; }
+    .fact::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--accent); }
+    .fact__theme { font-family: var(--font-display); font-weight: 700; font-size: 21px; letter-spacing: -0.02em; line-height: 1.2; color: var(--text); }
+    .fact__theme .accent { color: var(--accent); }
+    .fact__stat { margin-top: 14px; font-family: var(--font-body); font-weight: 700; font-size: 15px; color: var(--accent-dark); line-height: 1.35; }
+    .fact__small { margin-top: 6px; font-size: 14px; color: var(--muted); line-height: 1.6; }
     .footnote { margin-top: 12px; font-size: 12px; color: var(--muted-light); }
     footer .container { display: flex; flex-direction: column; gap: 4px; }
     footer strong { color: var(--muted); font-weight: 600; }
     footer a { color: var(--accent); }
 
     /* Data & security */
-    .secure { padding: clamp(36px, 5vw, 56px) 0 0; }
+    .secure { padding: 8px 0 0; }
     .secure__panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: clamp(26px, 4vw, 40px); box-shadow: var(--shadow-md); }
     .secure__title { font-size: clamp(24px, 3.4vw, 32px); letter-spacing: -0.02em; line-height: 1.15; max-width: 720px; }
     .secure__title .accent { color: var(--accent); }
@@ -102,16 +104,16 @@
     /* Hero */
     .hero { padding: clamp(56px, 9vw, 110px) 0 clamp(36px, 5vw, 56px); }
     .hero__lede {
-      font-size: clamp(34px, 6vw, 58px); line-height: 1.05; letter-spacing: -0.025em; max-width: 760px;
+      font-size: clamp(34px, 5vw, 64px); line-height: 1.05; letter-spacing: -0.025em; max-width: 980px;
     }
     .hero__lede .accent { color: var(--accent); }
     .hero__sub {
-      margin-top: 22px; max-width: 560px; font-size: 17px; color: var(--muted); line-height: 1.65;
+      margin-top: 22px; max-width: 720px; font-size: 18px; color: var(--muted); line-height: 1.65;
     }
 
     /* Notice */
     .notice {
-      margin-top: 28px; max-width: 640px; background: var(--accent-soft);
+      margin-top: 28px; max-width: 880px; background: var(--accent-soft);
       border: 1px solid rgba(229, 22, 54, 0.18); border-left: 3px solid var(--accent);
       border-radius: var(--radius); padding: 16px 20px; font-size: 14.5px; color: var(--text-dim, #374151); line-height: 1.6;
     }
@@ -164,11 +166,30 @@
       font-size: 13px; color: var(--muted-light); text-align: center;
     }
 
+    /* Wide-screen layouts */
+    .grid--tools { grid-template-columns: repeat(4, 1fr); }
+    .team { display: grid; grid-template-columns: 1fr 2fr; gap: 22px; align-items: stretch; }
+    .team__intro { display: flex; flex-direction: column; justify-content: flex-start; padding: 8px 24px 0 0; }
+    .team__title { font-size: clamp(26px, 2.6vw, 34px); letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 14px; }
+    .team__title .accent { color: var(--accent); }
+    .team__intro .hero__sub { margin-top: 0; }
+    .secure__layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 48px; align-items: center; }
+    .secure__layout .secure__points { margin-top: 0; grid-template-columns: 1fr; gap: 20px; }
+    .secure__layout .secure__body, .secure__layout .secure__title { max-width: none; }
+    @media (max-width: 1180px) {
+      .grid--tools { grid-template-columns: repeat(2, 1fr); }
+      .team { grid-template-columns: 1fr; }
+      .team__intro { padding-right: 0; }
+      .secure__layout { grid-template-columns: 1fr; gap: 26px; }
+      .secure__layout .secure__points { grid-template-columns: repeat(3, 1fr); }
+    }
+
     @media (max-width: 760px) {
       .grid { grid-template-columns: 1fr; }
       .site-nav { display: none; }
       .facts { grid-template-columns: 1fr; }
-      .secure__points { grid-template-columns: 1fr; }
+      .secure__points, .secure__layout .secure__points { grid-template-columns: 1fr; }
+      .team .grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -186,9 +207,9 @@
       <h1 class="hero__lede">Click through the actual tools.<br><span class="accent">No setup. No real data.</span></h1>
       <p class="hero__sub">Working copies of the operational tools running every day at Chick-fil-A Cockrell Hill DTO and Dallas Baptist University. These are the real screens, loaded with sample data.</p>
       <div class="facts">
-        <div class="fact"><div class="fact__big">Built with <span class="accent">AI</span></div><div class="fact__small">Built by an operator, not a developer. AI helped write the code. It never sees our data.</div></div>
-        <div class="fact"><div class="fact__big">~3 hrs <span class="accent">saved</span></div><div class="fact__small">per restaurant, every pay period, from the payroll system alone.*</div></div>
-        <div class="fact"><div class="fact__big">2–4 hrs → <span class="accent">30 min</span></div><div class="fact__small">for the overtime reconciliation across both restaurants.*</div></div>
+        <div class="fact"><div class="fact__theme">Built with <span class="accent">AI</span></div><div class="fact__stat">120,000+ lines of code</div><div class="fact__small">Written by an operator, not a developer, with AI as the coding partner. AI writes the code. It never sees our data.</div></div>
+        <div class="fact"><div class="fact__theme">Made for <span class="accent">People</span></div><div class="fact__stat">English &amp; Spanish, on any phone</div><div class="fact__small">Team members request time off and order uniforms from their own phone, in their own language. Leaders get one place to see payroll, schedules and guest issues.</div></div>
+        <div class="fact"><div class="fact__theme">Designed to <span class="accent">Simplify</span></div><div class="fact__stat">~78 hours a year, per restaurant*</div><div class="fact__small">That's from payroll alone. Overtime reconciliation across both restaurants went from 2–4 hours to 30 minutes.</div></div>
       </div>
       <p class="footnote">*Time savings are our own estimates from running the tools in our restaurants.</p>
       <div class="notice">
@@ -201,15 +222,18 @@
     <div class="container">
       <div class="eyebrow">Where the data goes</div>
       <div class="secure__panel">
+        <div class="secure__layout"><div>
         <h2 class="secure__title">AI helped me write the code. <span class="accent">It never touches our data.</span></h2>
         <div class="secure__body">
           <p>I want to be really clear on this one, because it's the first thing I'd ask too! I used AI (Claude) like a really good coding partner, to help me write and fix the code. That's where its job ends.</p>
           <p>Once a tool is built, it's just code we wrote, running in our own Google account. Payroll, schedules, guest complaints, catering orders: all of it is handled by that code and stored in our Google Sheets. None of these tools send anything to ChatGPT, Claude or any other AI service, and there's no AI working behind the scenes when a team member hits submit.</p>
         </div>
+        </div>
         <div class="secure__points">
           <div class="secure__point"><h4>No AI when it runs</h4><p>Every calculation is plain code. Same input, same answer, every time.</p></div>
           <div class="secure__point"><h4>Stays in our Google account</h4><p>Team member and guest info lives in our own Google Sheets and nowhere else.</p></div>
           <div class="secure__point"><h4>Locked down</h4><p>The live tools sit behind a passcode. These demos run on made-up data.</p></div>
+        </div>
         </div>
       </div>
     </div>
@@ -218,7 +242,7 @@
   <section class="section">
     <div class="container">
       <div class="eyebrow">The tools</div>
-      <div class="grid">
+      <div class="grid grid--tools">
 
         <a class="card live" href="heard-log.html">
           <div class="card__top"><span class="card__icon">🗣️</span><span class="status ready">Live demo</span></div>
@@ -255,7 +279,8 @@
   <section class="section" style="padding-top:0;">
     <div class="container">
       <div class="eyebrow">The team-member experience</div>
-      <p class="hero__sub" style="margin-bottom:32px;">What your crew sees on their phone — the self-service forms behind the payroll system.</p>
+      <div class="team">
+      <div class="team__intro"><h2 class="team__title">On their phone, <span class="accent">in their language.</span></h2><p class="hero__sub">What our team sees: the self-service forms behind the payroll system, in English and Spanish.</p></div>
       <div class="grid">
 
         <a class="card live" href="pto-request.html">
@@ -272,6 +297,7 @@
           <span class="card__cta">Open demo &rarr;</span>
         </a>
 
+      </div>
       </div>
     </div>
   </section>
