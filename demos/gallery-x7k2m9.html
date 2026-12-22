@@ -69,7 +69,7 @@
     .site-nav a + a { margin-left: 22px; }
 
     /* Built-with strip */
-    .facts { margin-top: 40px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .facts { margin-top: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
     .fact { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px 24px 22px; overflow: hidden; }
     .fact::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--accent); }
     .fact__theme { font-family: var(--font-display); font-weight: 700; font-size: 21px; letter-spacing: -0.02em; line-height: 1.2; color: var(--text); }
@@ -81,8 +81,9 @@
     footer strong { color: var(--muted); font-weight: 600; }
     footer a { color: var(--accent); }
 
+    .how { padding: 0 0 clamp(36px, 5vw, 56px); }
     /* Data & security */
-    .secure { padding: 8px 0 0; }
+    .secure { padding: 0 0 clamp(64px, 9vw, 110px); }
     .secure__panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: clamp(26px, 4vw, 40px); box-shadow: var(--shadow-md); }
     .secure__title { font-size: clamp(24px, 3.4vw, 32px); letter-spacing: -0.02em; line-height: 1.15; max-width: 720px; }
     .secure__title .accent { color: var(--accent); }
@@ -92,6 +93,14 @@
     .secure__point { border-top: 2px solid var(--accent); padding-top: 12px; }
     .secure__point h4 { font-size: 15.5px; letter-spacing: -0.01em; }
     .secure__point p { margin-top: 4px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+
+    /* Big section headings */
+    .section-title { display: block; margin-bottom: 28px; font-size: clamp(32px, 3.6vw, 48px); letter-spacing: -0.025em; line-height: 1.1; color: var(--text); }
+    .section-title::before { content: ''; display: inline-block; width: 8px; height: 0.9em; margin-right: 16px; vertical-align: -0.08em; background: var(--accent); border-radius: 4px; }
+    .section-title .accent { color: var(--accent); }
+
+    .subhead { display: block; margin-bottom: 18px; font-family: var(--font-display); font-weight: 700; font-size: clamp(20px, 1.8vw, 24px); letter-spacing: -0.015em; line-height: 1.2; color: var(--muted); }
+    .subhead::before { content: ''; display: inline-block; width: 5px; height: 0.85em; margin-right: 12px; vertical-align: -0.06em; background: var(--accent); border-radius: 3px; }
 
     /* Eyebrow */
     .eyebrow {
@@ -206,42 +215,15 @@
       <div class="eyebrow">Interactive Previews</div>
       <h1 class="hero__lede">Click through the actual tools.<br><span class="accent">No setup. No real data.</span></h1>
       <p class="hero__sub">Working copies of the operational tools running every day at Chick-fil-A Cockrell Hill DTO and Dallas Baptist University. These are the real screens, loaded with sample data.</p>
-      <div class="facts">
-        <div class="fact"><div class="fact__theme">Built with <span class="accent">AI</span></div><div class="fact__stat">120,000+ lines of code</div><div class="fact__small">Written by an operator, not a developer, with AI as the coding partner. AI writes the code. It never sees our data.</div></div>
-        <div class="fact"><div class="fact__theme">Made for <span class="accent">People</span></div><div class="fact__stat">English &amp; Spanish, on any phone</div><div class="fact__small">Team members request time off and order uniforms from their own phone, in their own language. Leaders get one place to see payroll, schedules and guest issues.</div></div>
-        <div class="fact"><div class="fact__theme">Designed to <span class="accent">Simplify</span></div><div class="fact__stat">~78 hours a year, per restaurant*</div><div class="fact__small">That's from payroll alone. Overtime reconciliation across both restaurants went from 2–4 hours to 30 minutes.</div></div>
-      </div>
-      <p class="footnote">*Time savings are our own estimates from running the tools in our restaurants.</p>
       <div class="notice">
         <strong>Unlisted preview.</strong> Every demo runs on <strong>fake sample data</strong> — nothing is real and nothing you do is saved. Each one resets on reload. The live tools run on Google Apps Script + Sheets behind a passcode. Where a demo asks for one, use <code>1234</code>.
       </div>
     </div>
   </section>
 
-  <section class="secure">
+  <section class="section" style="padding-top:8px;">
     <div class="container">
-      <div class="eyebrow">Where the data goes</div>
-      <div class="secure__panel">
-        <div class="secure__layout"><div>
-        <h2 class="secure__title">AI helped me write the code. <span class="accent">It never touches our data.</span></h2>
-        <div class="secure__body">
-          <p>I want to be really clear on this one, because it's the first thing I'd ask too! I used AI (Claude) like a really good coding partner, to help me write and fix the code. That's where its job ends.</p>
-          <p>Once a tool is built, it's just code we wrote, running in our own Google account. Payroll, schedules, guest complaints, catering orders: all of it is handled by that code and stored in our Google Sheets. None of these tools send anything to ChatGPT, Claude or any other AI service, and there's no AI working behind the scenes when a team member hits submit.</p>
-        </div>
-        </div>
-        <div class="secure__points">
-          <div class="secure__point"><h4>No AI when it runs</h4><p>Every calculation is plain code. Same input, same answer, every time.</p></div>
-          <div class="secure__point"><h4>Stays in our Google account</h4><p>Team member and guest info lives in our own Google Sheets and nowhere else.</p></div>
-          <div class="secure__point"><h4>Locked down</h4><p>The live tools sit behind a passcode. These demos run on made-up data.</p></div>
-        </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container">
-      <div class="eyebrow">The tools</div>
+      <h2 class="section-title">The <span class="accent">tools</span></h2>
       <div class="grid grid--tools">
 
         <a class="card live" href="heard-log.html">
@@ -278,7 +260,7 @@
 
   <section class="section" style="padding-top:0;">
     <div class="container">
-      <div class="eyebrow">The team-member experience</div>
+      <h3 class="subhead">The team-member experience</h3>
       <div class="team">
       <div class="team__intro"><h2 class="team__title">On their phone, <span class="accent">in their language.</span></h2><p class="hero__sub">What our team sees: the self-service forms behind the payroll system, in English and Spanish.</p></div>
       <div class="grid">
@@ -298,6 +280,39 @@
         </a>
 
       </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="how">
+    <div class="container">
+      <h2 class="section-title">How it's <span class="accent">built</span></h2>
+      <div class="facts">
+        <div class="fact"><div class="fact__theme">Built with <span class="accent">AI</span></div><div class="fact__stat">120,000+ lines of code</div><div class="fact__small">Written by an operator, not a developer, with AI as the coding partner. AI writes the code. It never sees our data.</div></div>
+        <div class="fact"><div class="fact__theme">Made for <span class="accent">People</span></div><div class="fact__stat">English &amp; Spanish, on any phone</div><div class="fact__small">Team members request time off and order uniforms from their own phone, in their own language. Leaders get one place to see payroll, schedules and guest issues.</div></div>
+        <div class="fact"><div class="fact__theme">Designed to <span class="accent">Simplify</span></div><div class="fact__stat">~78 hours a year, per restaurant*</div><div class="fact__small">That's from payroll alone. Overtime reconciliation across both restaurants went from 2–4 hours to 30 minutes.</div></div>
+      </div>
+      <p class="footnote">*Time savings are our own estimates from running the tools in our restaurants.</p>
+    </div>
+  </section>
+
+  <section class="secure">
+    <div class="container">
+      <h3 class="subhead">Where the data goes</h3>
+      <div class="secure__panel">
+        <div class="secure__layout"><div>
+        <h2 class="secure__title">AI helped me write the code. <span class="accent">It never touches our data.</span></h2>
+        <div class="secure__body">
+          <p>I want to be really clear on this one, because it's the first thing I'd ask too! I used AI (Claude) like a really good coding partner, to help me write and fix the code. That's where its job ends.</p>
+          <p>Once a tool is built, it's just code we wrote, running in our own Google account. Payroll, schedules, guest complaints, catering orders: all of it is handled by that code and stored in our Google Sheets. None of these tools send anything to ChatGPT, Claude or any other AI service, and there's no AI working behind the scenes when a team member hits submit.</p>
+        </div>
+        </div>
+        <div class="secure__points">
+          <div class="secure__point"><h4>No AI when it runs</h4><p>Every calculation is plain code. Same input, same answer, every time.</p></div>
+          <div class="secure__point"><h4>Stays in our Google account</h4><p>Team member and guest info lives in our own Google Sheets and nowhere else.</p></div>
+          <div class="secure__point"><h4>Locked down</h4><p>The live tools sit behind a passcode. These demos run on made-up data.</p></div>
+        </div>
+        </div>
       </div>
     </div>
   </section>
