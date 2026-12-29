@@ -5325,13 +5325,27 @@ th .tooltip-icon .material-icons-round {
 
   function isoNow() { return new Date().toISOString(); }
 
+  // Sample dates move with today: every date is counted in days from the next
+  // payday, which repeats every 14 days from June 12, 2026.
+  var TODAY = new Date(); TODAY.setHours(0, 0, 0, 0);
+  var PAYDAY = new Date(2026, 5, 12);
+  while (PAYDAY < TODAY) PAYDAY.setDate(PAYDAY.getDate() + 14);
+  function dayAt(n) { var d = new Date(PAYDAY); d.setDate(d.getDate() + n); return d; }
+  function monthDay(n) { return dayAt(n).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+  function shortDate(n) { return dayAt(n).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  function longDate(n) { return dayAt(n).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }); }
+  function isoDate(n) {
+    var d = dayAt(n);
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+
   // ---- Sample data ----
   var SETTINGS = {
     numberOfLocations: 2,
     location: 'Main Street',
     location1Name: 'Main Street',
     location2Name: 'DBU',
-    nextPayrollDate: 'Jun 12, 2026',
+    nextPayrollDate: shortDate(0),
     highThreshold: 10,
     moderateThreshold: 5,
     otMultiplier: 1.5,
@@ -5355,13 +5369,13 @@ th .tooltip-icon .material-icons-round {
 
   var DASHBOARD = {
     success: true,
-    currentPeriod: { periodStart: 'May 26, 2026', periodEnd: 'Jun 8, 2026', nextPayrollDate: 'Jun 12, 2026', daysUntilPayroll: 6 },
+    currentPeriod: { periodStart: shortDate(-17), periodEnd: shortDate(-4), nextPayrollDate: shortDate(0), daysUntilPayroll: Math.round((PAYDAY - TODAY) / 86400000) },
     otMetrics: { latestPeriodHours: 42.5, percentChange: -8 },
     uniformMetrics: {
       nextPaycheckDeductions: 318.50,
       upcomingPayments: [
-        { date: 'Jun 12', employeeCount: 5, amount: 318.50 },
-        { date: 'Jun 26', employeeCount: 3, amount: 172.00 }
+        { date: monthDay(0), employeeCount: 5, amount: 318.50 },
+        { date: monthDay(14), employeeCount: 3, amount: 172.00 }
       ]
     },
     ptoMetrics: { pendingCount: 4, unpaidHoursTotal: 36 },
@@ -5379,7 +5393,7 @@ th .tooltip-icon .material-icons-round {
     ],
     actionItems: [
       { description: 'Review 3 high-OT employees before payroll', urgent: true, action: 'ot-trends' },
-      { description: 'Record 5 uniform deductions for the Jun 12 paycheck', urgent: false, action: 'payroll-processing' },
+      { description: 'Record 5 uniform deductions for the ' + monthDay(0) + ' paycheck', urgent: false, action: 'payroll-processing' },
       { description: 'Confirm 4 pending PTO payouts', urgent: false, action: 'pto-records' }
     ],
     lastUpdated: isoNow(),
@@ -5389,28 +5403,28 @@ th .tooltip-icon .material-icons-round {
   function payrollDates() {
     // a few historical + current + next paydays around "now"
     return [
-      { date: '2026-05-29', displayEnglish: 'Friday, May 29, 2026', isCurrent: false, isNext: false },
-      { date: '2026-06-12', displayEnglish: 'Friday, June 12, 2026', isCurrent: true,  isNext: false },
-      { date: '2026-06-26', displayEnglish: 'Friday, June 26, 2026', isCurrent: false, isNext: true },
-      { date: '2026-07-10', displayEnglish: 'Friday, July 10, 2026', isCurrent: false, isNext: false }
+      { date: isoDate(-14), displayEnglish: longDate(-14), isCurrent: false, isNext: false },
+      { date: isoDate(0), displayEnglish: longDate(0), isCurrent: true,  isNext: false },
+      { date: isoDate(14), displayEnglish: longDate(14), isCurrent: false, isNext: true },
+      { date: isoDate(28), displayEnglish: longDate(28), isCurrent: false, isNext: false }
     ];
   }
 
   function payrollReport(date) {
     return {
       success: true,
-      payrollDate: date || 'Jun 12, 2026',
-      payPeriodEnd: 'Jun 8, 2026',
+      payrollDate: date || shortDate(0),
+      payPeriodEnd: shortDate(-4),
       overtime: {
         employeeCount: 6,
         totalOTHours: 42.5,
         employees: [
-          { employeeName: 'Marcus Bell', otHours: 14.2 },
-          { employeeName: 'Sofia Reyes', otHours: 11.8 },
-          { employeeName: 'Liam Carter', otHours: 8.5 },
-          { employeeName: 'Ava Nguyen', otHours: 6.1 },
-          { employeeName: 'Owen Diaz', otHours: 3.4 },
-          { employeeName: 'Nina Patel', otHours: 1.5 }
+          { employeeName: 'Marcus Bell', location: 'Main Street', otHours: 14.2, week1OT: 8.2, week2OT: 6, totalHours: 94.2 },
+          { employeeName: 'Sofia Reyes', location: 'Main Street', otHours: 11.8, week1OT: 6.3, week2OT: 5.5, totalHours: 91.8 },
+          { employeeName: 'Liam Carter', location: 'Main Street', otHours: 8.5, week1OT: 5, week2OT: 3.5, totalHours: 88.5 },
+          { employeeName: 'Ava Nguyen', location: 'Main Street', otHours: 6.1, week1OT: 4, week2OT: 2.1, totalHours: 86.1 },
+          { employeeName: 'Owen Diaz', location: 'Main Street', otHours: 3.4, week1OT: 1.9, week2OT: 1.5, totalHours: 83.4 },
+          { employeeName: 'Nina Patel', location: 'Main Street', otHours: 1.5, week1OT: 1.5, week2OT: 0, totalHours: 79.5 }
         ]
       },
       uniformDeductions: {
@@ -5422,7 +5436,7 @@ th .tooltip-icon .material-icons-round {
             employeeId: 'E101', employeeKey: 'E101', employeeName: 'Sofia Reyes',
             totalDeduction: 128.00, locationSummary: 'Main Street', orderCount: 1,
             orders: [
-              { orderId: 'U-2041', location: 'Main Street', isFinalPayment: false, orderDate: 'May 20, 2026',
+              { orderId: 'U-2041', location: 'Main Street', isFinalPayment: false, orderDate: shortDate(-23),
                 totalOrderCost: 256.00, checkNumber: 2, paymentSchedule: 2, deductionAmount: 128.00, amountRemaining: 0.00,
                 items: [{ description: 'Visor', size: 'OS' }, { description: 'Polo', size: 'L' }],
                 needsReview: false, reviewReason: '', alreadyRecorded: false }
@@ -5432,10 +5446,10 @@ th .tooltip-icon .material-icons-round {
             employeeId: 'E102', employeeKey: 'E102', employeeName: 'Owen Diaz',
             totalDeduction: 122.50, locationSummary: 'Main Street', orderCount: 2,
             orders: [
-              { orderId: 'U-2052', location: 'Main Street', isFinalPayment: false, orderDate: 'May 22, 2026',
+              { orderId: 'U-2052', location: 'Main Street', isFinalPayment: false, orderDate: shortDate(-21),
                 totalOrderCost: 90.00, checkNumber: 1, paymentSchedule: 2, deductionAmount: 45.00, amountRemaining: 45.00,
                 items: [{ description: 'Apron', size: 'OS' }], needsReview: false, reviewReason: '', alreadyRecorded: false },
-              { orderId: 'U-2058', location: 'Main Street', isFinalPayment: true, orderDate: 'Apr 30, 2026',
+              { orderId: 'U-2058', location: 'Main Street', isFinalPayment: true, orderDate: shortDate(-43),
                 totalOrderCost: 77.50, checkNumber: 2, paymentSchedule: 2, deductionAmount: 77.50, amountRemaining: 0.00,
                 items: [{ description: 'Slip-resistant shoes', size: '10' }], needsReview: false, reviewReason: '', alreadyRecorded: false }
             ]
@@ -5444,7 +5458,7 @@ th .tooltip-icon .material-icons-round {
             employeeId: 'E103', employeeKey: 'E103', employeeName: 'Liam Carter',
             totalDeduction: 68.00, locationSummary: 'Main Street', orderCount: 1,
             orders: [
-              { orderId: 'U-2063', location: 'Main Street', isFinalPayment: false, orderDate: 'May 25, 2026',
+              { orderId: 'U-2063', location: 'Main Street', isFinalPayment: false, orderDate: shortDate(-18),
                 totalOrderCost: 136.00, checkNumber: 1, paymentSchedule: 2, deductionAmount: 68.00, amountRemaining: 68.00,
                 items: [{ description: 'Polo', size: 'M' }, { description: 'Cap', size: 'OS' }],
                 needsReview: true, reviewReason: 'Item cancelled after payments began — resolve via Credit Forward in Uniform Orders.',
@@ -5457,10 +5471,10 @@ th .tooltip-icon .material-icons-round {
         employeeCount: 4,
         totalHours: 36,
         requests: [
-          { ptoId: 'PTO-330', employeeName: 'Ava Nguyen', hotSchedulesConfirmed: true,  location: 'Main Street', hoursRequested: 8,  ptoStartDate: 'Jun 3',  ptoEndDate: 'Jun 3',  durationDays: 1, notes: '', alreadyRecorded: false },
-          { ptoId: 'PTO-331', employeeName: 'Owen Diaz',  hotSchedulesConfirmed: false, location: 'Main Street', hoursRequested: 16, ptoStartDate: 'Jun 4',  ptoEndDate: 'Jun 5',  durationDays: 2, notes: 'Family trip', alreadyRecorded: false },
-          { ptoId: 'PTO-332', employeeName: 'Nina Patel', hotSchedulesConfirmed: true,  location: 'Main Street', hoursRequested: 8,  ptoStartDate: 'Jun 6',  ptoEndDate: 'Jun 6',  durationDays: 1, notes: '', alreadyRecorded: false },
-          { ptoId: 'PTO-333', employeeName: 'Marcus Bell', hotSchedulesConfirmed: false, location: 'Main Street', hoursRequested: 4,  ptoStartDate: 'Jun 7',  ptoEndDate: 'Jun 7',  durationDays: 1, notes: 'Half day', alreadyRecorded: false }
+          { ptoId: 'PTO-330', employeeName: 'Ava Nguyen', hotSchedulesConfirmed: true,  location: 'Main Street', hoursRequested: 8,  ptoStartDate: monthDay(-9),  ptoEndDate: monthDay(-9),  durationDays: 1, notes: '', alreadyRecorded: false },
+          { ptoId: 'PTO-331', employeeName: 'Owen Diaz',  hotSchedulesConfirmed: false, location: 'Main Street', hoursRequested: 16, ptoStartDate: monthDay(-8),  ptoEndDate: monthDay(-7),  durationDays: 2, notes: 'Family trip', alreadyRecorded: false },
+          { ptoId: 'PTO-332', employeeName: 'Nina Patel', hotSchedulesConfirmed: true,  location: 'Main Street', hoursRequested: 8,  ptoStartDate: monthDay(-6),  ptoEndDate: monthDay(-6),  durationDays: 1, notes: '', alreadyRecorded: false },
+          { ptoId: 'PTO-333', employeeName: 'Marcus Bell', hotSchedulesConfirmed: false, location: 'Main Street', hoursRequested: 4,  ptoStartDate: monthDay(-5),  ptoEndDate: monthDay(-5),  durationDays: 1, notes: 'Half day', alreadyRecorded: false }
         ]
       },
       timeTransfers: { employeeCount: 2, employees: [
@@ -5493,6 +5507,15 @@ th .tooltip-icon .material-icons-round {
       ],
       dismissedIds: []
     };
+  }
+
+  var paidPTO = {}; // PTO ticked off this visit, so completing payroll doesn't count it twice
+
+  // Display date for the payday after an ISO date (or that same payday, with days = 0)
+  function paydayAfter(date, days) {
+    var d = new Date(date + 'T00:00:00');
+    d.setDate(d.getDate() + (days === undefined ? 14 : days));
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   }
 
   // ---- Endpoint table ----
@@ -5532,24 +5555,42 @@ th .tooltip-icon .material-icons-round {
         { employeeName: 'Jamal Carter', totalNetNewOT: 4, weeks: [
           { week: 1, loc1Name: L1, loc2Name: L2, loc1WeekHours: 22, loc2WeekHours: 22, existingOT: 0, totalWorked: 44, trueOT: 4, netNewOT: 4,
             primaryLocation: L1, secondaryLocation: L2, adjLoc1Reg: 40, adjLoc2Reg: 0,
-            dailyHours: days('2026-05-25', [8,8,6,0,0,0,0], [0,0,0,8,8,6,0]) },
+            dailyHours: days(isoDate(-18), [8,8,6,0,0,0,0], [0,0,0,8,8,6,0]) },
           { week: 2, loc1Name: L1, loc2Name: L2, loc1WeekHours: 20, loc2WeekHours: 18, existingOT: 0, totalWorked: 38, trueOT: 0, netNewOT: 0,
             primaryLocation: L1, secondaryLocation: L2, adjLoc1Reg: 20, adjLoc2Reg: 18,
-            dailyHours: days('2026-06-01', [7,7,6,0,0,0,0], [0,0,0,6,6,6,0]) }
+            dailyHours: days(isoDate(-11), [7,7,6,0,0,0,0], [0,0,0,6,6,6,0]) }
         ] },
         { employeeName: 'Hana Kim', totalNetNewOT: 6, weeks: [
           { week: 1, loc1Name: L1, loc2Name: L2, loc1WeekHours: 26, loc2WeekHours: 20, existingOT: 0, totalWorked: 46, trueOT: 6, netNewOT: 6,
             primaryLocation: L1, secondaryLocation: L2, adjLoc1Reg: 40, adjLoc2Reg: 0,
-            dailyHours: days('2026-05-25', [8,8,10,0,0,0,0], [0,0,0,8,8,4,0]) },
+            dailyHours: days(isoDate(-18), [8,8,10,0,0,0,0], [0,0,0,8,8,4,0]) },
           { week: 2, loc1Name: L1, loc2Name: L2, loc1WeekHours: 22, loc2WeekHours: 16, existingOT: 0, totalWorked: 38, trueOT: 0, netNewOT: 0,
             primaryLocation: L1, secondaryLocation: L2, adjLoc1Reg: 22, adjLoc2Reg: 16,
-            dailyHours: days('2026-06-01', [8,8,6,0,0,0,0], [0,0,0,6,6,4,0]) }
+            dailyHours: days(isoDate(-11), [8,8,6,0,0,0,0], [0,0,0,6,6,4,0]) }
         ] }
       ];
       return { success: true, allEmployees: ['Jamal Carter', 'Hana Kim'], adjustments: adjustments,
                employeesNeedingAdjustment: adjustments.length, totalNetNewOT: 10 };
     },
-    markPayrollComplete: function () { return { success: true, message: 'Payroll marked complete (demo).' }; },
+    recordUniformPayments: function (orderIds) { return { success: true, recorded: orderIds.length }; },
+    skipUniformPayment: function (orderId, date) { return { success: true, newFirstDeduction: paydayAfter(date) }; },
+    markPTOPaid: function (ptoId) { paidPTO[ptoId] = true; return { success: true }; },
+    markPayrollComplete: function (date, skipIds) {
+      var report = payrollReport(date);
+      var uniforms = { marked: 0, totalAmount: 0 }, pto = { marked: 0, totalHours: 0 };
+      report.uniformDeductions.orders.forEach(function (emp) {
+        emp.orders.forEach(function (o) {
+          if (skipIds.indexOf(o.orderId) !== -1) return;
+          uniforms.marked++; uniforms.totalAmount += o.deductionAmount;
+        });
+      });
+      report.ptoPayout.requests.forEach(function (r) {
+        if (paidPTO[r.ptoId]) return;
+        pto.marked++; pto.totalHours += r.hoursRequested;
+      });
+      return { success: true, payrollDate: paydayAfter(date, 0), newPayrollDate: paydayAfter(date),
+               uniformPayments: uniforms, ptoPayouts: pto };
+    },
     getViewTemplate: function (name) {
       var el = document.getElementById('pv-' + name);
       if (el) return el.innerHTML;
@@ -5637,16 +5678,16 @@ th .tooltip-icon .material-icons-round {
       { itemId:'C09', itemName:'New Hire Bundle',       category:'Bundles',   price:60.00, availableSizes:[], active:true }
     ];
     var UNIFORM_ORDERS = [
-      { orderId:'U-2041', employeeName:'Sofia Reyes', location:'Main Street', orderDate:'2026-05-20', status:'Active',  totalAmount:256.00, amountRemaining:128.00, paymentsMade:1, paymentPlan:2, orderDiscount:0 },
-      { orderId:'U-2052', employeeName:'Owen Diaz',   location:'Main Street', orderDate:'2026-05-22', status:'Active',  totalAmount:90.00,  amountRemaining:45.00,  paymentsMade:1, paymentPlan:2, orderDiscount:0 },
-      { orderId:'U-2058', employeeName:'Owen Diaz',   location:'Main Street', orderDate:'2026-04-30', status:'Paid',    totalAmount:77.50,  amountRemaining:0.00,   paymentsMade:2, paymentPlan:2, orderDiscount:0 },
-      { orderId:'U-2063', employeeName:'Liam Carter', location:'DBU',           orderDate:'2026-05-25', status:'Active',  totalAmount:136.00, amountRemaining:68.00,  paymentsMade:1, paymentPlan:2, orderDiscount:10 },
-      { orderId:'U-2070', employeeName:'Nina Patel',  location:'DBU',           orderDate:'2026-06-01', status:'Pending', totalAmount:45.00,  amountRemaining:45.00,  paymentsMade:0, paymentPlan:1, orderDiscount:0 }
+      { orderId:'U-2041', employeeName:'Sofia Reyes', location:'Main Street', orderDate:isoDate(-23), status:'Active',  totalAmount:256.00, amountRemaining:128.00, paymentsMade:1, paymentPlan:2, orderDiscount:0 },
+      { orderId:'U-2052', employeeName:'Owen Diaz',   location:'Main Street', orderDate:isoDate(-21), status:'Active',  totalAmount:90.00,  amountRemaining:45.00,  paymentsMade:1, paymentPlan:2, orderDiscount:0 },
+      { orderId:'U-2058', employeeName:'Owen Diaz',   location:'Main Street', orderDate:isoDate(-43), status:'Paid',    totalAmount:77.50,  amountRemaining:0.00,   paymentsMade:2, paymentPlan:2, orderDiscount:0 },
+      { orderId:'U-2063', employeeName:'Liam Carter', location:'DBU',           orderDate:isoDate(-18), status:'Active',  totalAmount:136.00, amountRemaining:68.00,  paymentsMade:1, paymentPlan:2, orderDiscount:10 },
+      { orderId:'U-2070', employeeName:'Nina Patel',  location:'DBU',           orderDate:isoDate(-11), status:'Pending', totalAmount:45.00,  amountRemaining:45.00,  paymentsMade:0, paymentPlan:1, orderDiscount:0 }
     ];
     SERVER.getCatalogItems = function () { return CATALOG.slice(); };
     SERVER.getUniformOrders = function () { return UNIFORM_ORDERS.slice(); };
     SERVER.getUniformOrdersLite = function () { return UNIFORM_ORDERS.slice(); };
-    SERVER.getUpcomingPaydays = function () { return ['2026-05-29','2026-06-12','2026-06-26','2026-07-10']; };
+    SERVER.getUpcomingPaydays = function () { return [isoDate(-14), isoDate(0), isoDate(14), isoDate(28)]; };
     SERVER.getActivityLog = function () { return []; };
     SERVER.getEmployeeAuditLog = function () { return []; };
     SERVER.getEmployeesNeedingReview = function () { return []; };
@@ -25537,7 +25578,7 @@ function buildPayrollDemoData() {
     allEmployees: allEmployees,
     multiLocation: multiLocation,
     stats: { totalOT: Math.round(totalOT*10)/10, highOTCount: highOTCount },
-    periodEnd: '2026-06-12'
+    periodEnd: new Date().toISOString().slice(0, 10)
   };
 }
 </script>
